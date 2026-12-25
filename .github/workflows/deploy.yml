@@ -81,10 +81,8 @@ jobs:
     environment: ${{ github.event.inputs.environment || 'production' }}
 
     steps:
-      # A fresh app has nowhere to deploy to, and a red X on day one is worse
-      # than no deploy, so every step below is gated on the two secrets that
-      # cannot be defaulted. Without them this finishes green with a notice
-      # saying exactly what to add.
+      # This app is live, so a deploy with no credentials has to fail. It used to
+      # finish green, which hid that pushes were not being released.
       #
       # Checked here rather than in `if:` on the job, because a job-level
       # condition cannot read `secrets`.
@@ -98,7 +96,8 @@ jobs:
             echo 'configured=true' >> "$GITHUB_OUTPUT"
           else
             echo 'configured=false' >> "$GITHUB_OUTPUT"
-            echo '::notice::Deployment is not configured, so this run did nothing. Add DEPLOY_SSH_KEY (a private key the target server trusts) and DOTENV_PRIVATE_KEY_PRODUCTION (from .env.keys) to deploy on every green push to main.'
+            echo '::error::Deployment is not configured, so nothing was deployed. Add DEPLOY_SSH_KEY (a private key the target server trusts) and DOTENV_PRIVATE_KEY_PRODUCTION (from .env.keys) to deploy on every green push to main.'
+            exit 1
           fi
 
       - name: Checkout
